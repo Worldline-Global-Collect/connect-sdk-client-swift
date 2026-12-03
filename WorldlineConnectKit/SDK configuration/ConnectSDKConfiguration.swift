@@ -19,14 +19,15 @@ public class ConnectSDKConfiguration: Decodable {
         enableNetworkLogs: Bool = false,
         applicationId: String? = nil,
         ipAddress: String? = nil,
-        preLoadImages: Bool = true
+        preLoadImages: Bool = true,
+        sdkIdentifier: String? = nil
     ) {
         self.sessionConfiguration = sessionConfiguration
         self.enableNetworkLogs = enableNetworkLogs
         self.applicationId = applicationId
         self.ipAddress = ipAddress
         self.preLoadImages = preLoadImages
-        self.sdkIdentifier = SDKConstants.kSDKIdentifier
+        self.sdkIdentifier = ConnectSDKConfiguration.getValidSdkIdentifier(identifier: sdkIdentifier)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -51,13 +52,15 @@ public class ConnectSDKConfiguration: Decodable {
         guard let identifier else {
             return SDKConstants.kSDKIdentifier
         }
+        
+        let allowedPrefixes = ["FlutterClientSDK", "ReactNativeClientSDK"]
 
         let identifierParts = identifier.split(separator: "/")
 
         if identifierParts.count == 2
-            && identifierParts[0] == "FlutterClientSDK"
+            && allowedPrefixes.contains(String(identifierParts[0]))
             && identifierParts[1].hasPrefix("v") {
-            let versionParts = identifierParts[1].replacingOccurrences(of: "v", with: "").split(separator: ".")
+            let versionParts = identifierParts[1].dropFirst().split(separator: ".")
 
             if versionParts.count == 3 && versionParts.allSatisfy({ Int($0) != nil }) {
                 return identifier
